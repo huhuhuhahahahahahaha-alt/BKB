@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0d1b3e">
+<title>BKB Toolkit — Barkada Kontra Bisyo</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito:wght@400;600;700;800&family=Caveat:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy:        #0d1b3e;
+    --navy-light:  #162550;
+    --navy-mid:    #1e3060;
+    --navy-dark:   #0a1530;
+    --orange:      #f97316;
+    --orange-light:#fb923c;
+    --orange-glow: rgba(249,115,22,0.18);
+    --cream:       #fff8f0;
+    --white:       #ffffff;
+    --gray:        #94a3b8;
+    --green:       #22c55e;
+    --red:         #ef4444;
+    --font-display:   'Bebas Neue', sans-serif;
+    --font-body:      'Nunito', sans-serif;
+    --font-handwrite: 'Caveat', cursive;
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--navy);
+    color: var(--white);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ambient bg */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 20% 10%, rgba(249,115,22,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 80% at 80% 90%, rgba(249,115,22,0.06) 0%, transparent 60%);
+  }
+
+  /* ─────────── TOAST ─────────── */
+  #toast-container {
+    position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999;
+    display: flex; flex-direction: column; gap: 0.6rem; pointer-events: none;
+  }
+  .toast {
+    background: var(--navy-mid); border-left: 4px solid var(--orange);
+    border-radius: 12px; padding: 0.85rem 1.2rem;
+    font-size: 0.85rem; font-weight: 700; color: var(--white);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    animation: toastIn 0.35s cubic-bezier(.34,1.56,.64,1), toastOut 0.3s ease 2.5s forwards;
+    max-width: 300px; display: flex; align-items: center; gap: 0.7rem;
+    pointer-events: auto;
+  }
+  .toast.success { border-color: var(--green); }
+  .toast.error   { border-color: var(--red); }
+  @keyframes toastIn  { from{opacity:0;transform:translateY(20px) scale(0.95)} to{opacity:1;transform:translateY(0) scale(1)} }
+  @keyframes toastOut { to{opacity:0;transform:translateY(10px)} }
+
+  /* ─────────── MODAL ─────────── */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 8000;
+    background: rgba(5,10,25,0.85); backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center; padding: 1.5rem;
+    animation: fadeIn 0.2s ease;
+  }
+  .modal-overlay.hidden { display: none; }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+  .modal-box {
+    background: var(--navy-light); border: 1px solid rgba(249,115,22,0.3);
+    border-radius: 20px; padding: 2rem; max-width: 600px; width: 100%;
+    max-height: 80vh; overflow-y: auto; position: relative;
+    animation: slideUp 0.25s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes slideUp { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+  .modal-close {
+    position: absolute; top: 1rem; right: 1rem;
+    background: rgba(255,255,255,0.06); border: none; cursor: pointer;
+    color: var(--gray); font-size: 1.2rem; width: 32px; height: 32px;
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s, color 0.15s;
+  }
+  .modal-close:hover { background: rgba(239,68,68,0.15); color: var(--red); }
+  .modal-tag {
+    display: inline-block; margin-bottom: 0.8rem;
+    background: var(--orange-glow); border: 1px solid rgba(249,115,22,0.4);
+    color: var(--orange-light); font-size: 0.68rem; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase; padding: 0.25rem 0.7rem; border-radius: 20px;
+  }
+  .modal-title { font-family: var(--font-display); font-size: 2rem; letter-spacing: 2px; color: var(--white); margin-bottom: 1rem; line-height: 1.1; }
+  .modal-body  { font-size: 0.95rem; color: var(--cream); line-height: 1.8; white-space: pre-wrap; }
+  .modal-footer{ margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,0.07); display: flex; justify-content: space-between; align-items: center; }
+  .modal-date  { font-size: 0.72rem; color: var(--gray); letter-spacing: 1px; text-transform: uppercase; }
+
+  /* ─────────── HEADER ─────────── */
+  header {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--navy-light);
+    border-bottom: 3px solid var(--orange);
+    padding: 0 2rem;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 4px 30px rgba(0,0,0,0.5);
+  }
+  .logo-area { display: flex; align-items: center; gap: 1rem; padding: 0.9rem 0; }
+  .logo-emblem {
+    width: 52px; height: 52px; background: var(--orange);
+    border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-size: 1.45rem; color: var(--navy);
+    flex-shrink: 0; letter-spacing: 1px;
+    animation: pulseGlow 3s ease-in-out infinite;
+  }
+  @keyframes pulseGlow {
+    0%,100%{ box-shadow: 0 0 18px var(--orange-glow), 0 0 36px var(--orange-glow); }
+    50%    { box-shadow: 0 0 28px rgba(249,115,22,0.5), 0 0 56px rgba(249,115,22,0.25); }
+  }
+  .logo-text h1 { font-family: var(--font-display); font-size: 1.75rem; letter-spacing: 3px; color: var(--orange); line-height: 1; }
+  .logo-text p  { font-size: 0.68rem; color: var(--gray); letter-spacing: 2px; text-transform: uppercase; margin-top: 2px; }
+  .header-right { display: flex; align-items: center; gap: 0.7rem; flex-shrink: 0; }
+  .header-badge {
+    background: var(--orange-glow); border: 1px solid var(--orange);
+    border-radius: 20px; padding: 0.38rem 0.9rem;
+    font-size: 0.7rem; font-weight: 700; color: var(--orange-light); letter-spacing: 1px; text-transform: uppercase;
+  }
+  .streak-badge {
+    background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.45);
+    border-radius: 20px; padding: 0.38rem 0.85rem;
+    font-size: 0.7rem; font-weight: 700; color: var(--green);
+    display: flex; align-items: center; gap: 0.3rem;
+    animation: streakPop 0.4s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes streakPop { from{transform:scale(0.8);opacity:0} to{transform:scale(1);opacity:1} }
+  @media(max-width:640px){
+    .header-badge { display:none; }
+    header { padding: 0 1rem; }
+    .logo-text p { display:none; }
+  }
+
+  /* ─────────── NAV ─────────── */
+  nav {
+    position: sticky; top: 74px; z-index: 99;
+    background: var(--navy-mid);
+    display: flex; border-bottom: 2px solid rgba(255,255,255,0.06); overflow-x: auto;
+    scrollbar-width: none;
+  }
+  nav::-webkit-scrollbar { display:none; }
+  nav button {
+    background: none; border: none; cursor: pointer;
+    font-family: var(--font-body); font-weight: 700; font-size: 0.84rem;
+    color: var(--gray); padding: 0.9rem 1.6rem;
+    text-transform: uppercase; letter-spacing: 1.5px;
+    border-bottom: 3px solid transparent; transition: all 0.2s;
+    white-space: nowrap; display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0;
+  }
+  nav button:hover { color: var(--white); background: rgba(255,255,255,0.03); }
+  nav button.active { color: var(--orange); border-bottom-color: var(--orange); background: rgba(249,115,22,0.06); }
+  @media(max-width:480px){
+    nav button .tab-label { display: none; }
+    nav button { padding: 0.9rem 1.2rem; font-size: 1.2rem; }
+  }
+
+  /* ─────────── MAIN ─────────── */
+  main { position: relative; z-index: 1; max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 3rem; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: fadeUp 0.3s ease; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+  /* ─────────── SECTION TITLE ─────────── */
+  .section-title { font-family: var(--font-display); font-size: 2.2rem; letter-spacing: 3px; color: var(--white); margin-bottom: 0.25rem; }
+  .section-title span { color: var(--orange); }
+  .section-sub { font-size: 0.78rem; color: var(--gray); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 1.8rem; }
+
+  /* ─────────── BUTTONS ─────────── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.45rem;
+    background: var(--orange); color: var(--navy); border: none; cursor: pointer;
+    font-family: var(--font-body); font-weight: 800; font-size: 0.83rem;
+    letter-spacing: 1px; text-transform: uppercase; padding: 0.65rem 1.3rem;
+    border-radius: 10px; transition: all 0.18s; box-shadow: 0 4px 14px rgba(249,115,22,0.28);
+    user-select: none;
+  }
+  .btn:hover  { background: var(--orange-light); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(249,115,22,0.38); }
+  .btn:active { transform: translateY(0); box-shadow: none; }
+  .btn.secondary { background: transparent; color: var(--orange); border: 1.5px solid var(--orange); box-shadow: none; }
+  .btn.secondary:hover { background: var(--orange-glow); transform: translateY(-1px); }
+  .btn.ghost { background: rgba(255,255,255,0.05); color: var(--gray); border: 1px solid rgba(255,255,255,0.1); box-shadow: none; font-size: 0.75rem; padding: 0.5rem 0.9rem; }
+  .btn.ghost:hover { color: var(--white); background: rgba(255,255,255,0.1); transform: none; }
+
+  /* ─────────── QUOTES ─────────── */
+  .quote-hero {
+    background: linear-gradient(135deg, var(--navy-mid) 0%, #0f2244 100%);
+    border: 1px solid rgba(249,115,22,0.28); border-radius: 20px;
+    padding: 2.5rem; text-align: center; margin-bottom: 2rem;
+    position: relative; overflow: hidden;
+  }
+  .quote-hero::before {
+    content: '\201C'; position: absolute; top: -20px; left: 16px;
+    font-family: var(--font-display); font-size: 13rem;
+    color: rgba(249,115,22,0.055); line-height: 1; pointer-events: none; user-select: none;
+  }
+  .quote-progress {
+    position: absolute; bottom: 0; left: 0; height: 3px;
+    background: linear-gradient(90deg, var(--orange), var(--orange-light));
+    border-radius: 0 2px 2px 0;
+    animation: qprogress 10s linear;
+  }
+  @keyframes qprogress { from{width:0%} to{width:100%} }
+  .quote-counter {
+    position: absolute; top: 1rem; right: 1.2rem;
+    font-size: 0.7rem; font-weight: 700; color: rgba(249,115,22,0.5);
+    letter-spacing: 1px;
+  }
+  .quote-text {
+    font-family: var(--font-handwrite); font-size: 1.85rem; color: var(--white);
+    line-height: 1.5; margin-bottom: 1rem; position: relative; z-index: 1;
+    transition: opacity 0.25s;
+    min-height: 4rem;
+  }
+  .quote-author { font-size: 0.78rem; font-weight: 700; color: var(--orange); letter-spacing: 2px; text-transform: uppercase; transition: opacity 0.25s; }
+  .quote-hero-actions { display: flex; justify-content: center; gap: 0.7rem; margin-top: 1.3rem; flex-wrap: wrap; }
+
+  .quotes-grid-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.8rem; }
+  .quotes-grid-header h4 { font-family: var(--font-display); font-size: 1rem; letter-spacing: 2px; color: var(--gray); }
+  .quotes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media(max-width:600px){ .quotes-grid{grid-template-columns:1fr} }
+  .quote-card {
+    background: var(--navy-mid); border: 1px solid rgba(255,255,255,0.07);
+    border-left: 4px solid var(--orange); border-radius: 12px; padding: 1.2rem;
+    transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; position: relative;
+    cursor: default;
+  }
+  .quote-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(249,115,22,0.12); border-color: rgba(255,255,255,0.12); }
+  .quote-card p { font-family: var(--font-handwrite); font-size: 1.12rem; color: var(--cream); line-height: 1.5; margin-bottom: 0.5rem; padding-right: 1.8rem; }
+  .quote-card small { color: var(--gray); font-size: 0.72rem; font-weight: 700; letter-spacing: 1px; }
+  .quote-copy-btn {
+    position: absolute; top: 0.75rem; right: 0.75rem;
+    background: none; border: none; cursor: pointer;
+    color: var(--gray); font-size: 0.82rem; opacity: 0; transition: opacity 0.2s;
+    padding: 0.2rem 0.35rem; border-radius: 6px;
+  }
+  .quote-card:hover .quote-copy-btn { opacity: 1; }
+  .quote-copy-btn:hover { color: var(--orange); background: var(--orange-glow); }
+
+  /* ─────────── STATS STRIP ─────────── */
+  .stats-strip { display: grid; grid-template-columns: repeat(3,1fr); gap: 1rem; margin-bottom: 2rem; }
+  @media(max-width:480px){ .stats-strip{grid-template-columns:1fr 1fr} }
+  .stat-box {
+    background: var(--navy-mid); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: var(--radius); padding: 1.2rem; text-align: center; transition: transform 0.2s, border-color 0.2s;
+    cursor: default;
+  }
+  .stat-box:hover { transform: translateY(-2px); border-color: rgba(249,115,22,0.3); }
+  .stat-num { font-family: var(--font-display); font-size: 2.4rem; color: var(--orange); line-height: 1; }
+  .stat-label { font-size: 0.7rem; color: var(--gray); letter-spacing: 1.5px; text-transform: uppercase; margin-top: 0.3rem; }
+
+  /* ─────────── NOTES ─────────── */
+  .notes-toolbar { display: flex; gap: 0.7rem; flex-wrap: wrap; margin-bottom: 1rem; align-items: center; }
+  .search-wrap {
+    flex: 1; min-width: 180px; position: relative;
+  }
+  .search-wrap input {
+    width: 100%; background: var(--navy-mid);
+    border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; color: var(--white);
+    font-family: var(--font-body); font-size: 0.9rem; padding: 0.6rem 1rem 0.6rem 2.4rem;
+    outline: none; transition: border-color 0.2s;
+  }
+  .search-wrap input:focus { border-color: var(--orange); }
+  .search-wrap::before { content: '🔍'; position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); font-size: 0.85rem; pointer-events: none; }
+  .filter-tags { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; }
+  .filter-tag {
+    background: var(--navy-mid); border: 1px solid rgba(255,255,255,0.1);
+    color: var(--gray); font-size: 0.7rem; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase;
+    padding: 0.35rem 0.8rem; border-radius: 20px; cursor: pointer; transition: all 0.15s; user-select: none;
+  }
+  .filter-tag:hover  { border-color: var(--orange); color: var(--orange-light); }
+  .filter-tag.active { background: var(--orange-glow); border-color: var(--orange); color: var(--orange-light); }
+
+  /* draft autosave indicator */
+  .draft-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 0.7rem; color: var(--gray); padding: 0.5rem 0 0; margin-bottom: 0.5rem;
+  }
+  .draft-saved { color: var(--green); font-weight: 700; }
+
+  .note-editor {
+    background: var(--navy-mid); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 18px; padding: 1.5rem 1.5rem 1rem; margin-bottom: 1.5rem;
+    transition: border-color 0.2s;
+  }
+  .note-editor:focus-within { border-color: rgba(249,115,22,0.35); }
+  .note-editor input.note-title {
+    width: 100%; background: none; border: none; color: var(--white);
+    font-family: var(--font-display); font-size: 1.75rem; letter-spacing: 2px;
+    outline: none; margin-bottom: 0.6rem; display: block;
+  }
+  .note-editor input.note-title::placeholder { color: rgba(255,255,255,0.18); }
+  .note-divider { height: 1px; background: rgba(255,255,255,0.06); margin-bottom: 0.8rem; }
+  .note-editor textarea {
+    width: 100%; background: none; border: none; color: var(--cream);
+    font-family: var(--font-body); font-size: 0.95rem; line-height: 1.75;
+    resize: vertical; min-height: 130px; outline: none; display: block; padding-bottom: 0.5rem;
+  }
+  .note-editor textarea::placeholder { color: rgba(255,255,255,0.18); }
+  .note-char-count { font-size: 0.7rem; color: var(--gray); text-align: right; margin-top: 0.2rem; }
+  .tag-row {
+    display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem;
+    padding-top: 0.8rem; border-top: 1px solid rgba(255,255,255,0.07); align-items: center;
+  }
+  .editor-tag {
+    background: var(--orange-glow); border: 1px solid rgba(249,115,22,0.35);
+    color: var(--orange-light); font-size: 0.7rem; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase; padding: 0.3rem 0.7rem;
+    border-radius: 20px; cursor: pointer; transition: all 0.15s; user-select: none;
+  }
+  .editor-tag:hover  { background: rgba(249,115,22,0.28); }
+  .editor-tag.active { background: var(--orange); color: var(--navy); border-color: var(--orange); }
+
+  /* note list */
+  .notes-list { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media(max-width:600px){ .notes-list{grid-template-columns:1fr} }
+  .note-item {
+    background: var(--navy-mid); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: var(--radius); padding: 1.2rem;
+    transition: all 0.2s; cursor: pointer;
+  }
+  .note-item:hover { border-color: rgba(249,115,22,0.4); box-shadow: 0 6px 22px rgba(249,115,22,0.1); transform: translateY(-2px); }
+  .note-item-tag {
+    display: inline-block; margin-bottom: 0.5rem;
+    background: var(--orange-glow); border: 1px solid rgba(249,115,22,0.35);
+    color: var(--orange-light); font-size: 0.65rem; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase; padding: 0.22rem 0.6rem; border-radius: 20px;
+  }
+  .note-item h3 { font-family: var(--font-display); font-size: 1.08rem; letter-spacing: 1.5px; color: var(--white); margin-bottom: 0.35rem; }
+  .note-item p  { font-size: 0.8rem; color: var(--gray); line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .note-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 0.8rem; font-size: 0.7rem; color: var(--gray); }
+  .note-del {
+    background: none; border: none; cursor: pointer; color: var(--red);
+    font-size: 0.78rem; opacity: 0; transition: opacity 0.2s, background 0.15s;
+    padding: 0.2rem 0.45rem; border-radius: 6px;
+  }
+  .note-item:hover .note-del { opacity: 0.5; }
+  .note-del:hover { opacity: 1 !important; background: rgba(239,68,68,0.12); }
+  /* inline delete confirm */
+  .note-del-confirm {
+    display: none; gap: 0.4rem; align-items: center;
+  }
+  .note-del-confirm.visible { display: flex; }
+  .note-del-confirm span { font-size: 0.7rem; color: var(--red); font-weight: 700; }
+  .note-del-confirm button { font-size: 0.7rem; padding: 0.2rem 0.5rem; border-radius: 6px; border: none; cursor: pointer; font-weight: 700; }
+  .note-del-yes { background: var(--red); color: #fff; }
+  .note-del-no  { background: rgba(255,255,255,0.08); color: var(--gray); }
+
+  /* ─────────── JOURNAL ─────────── */
+  .gift-banner {
+    background: linear-gradient(135deg, rgba(249,115,22,0.14) 0%, rgba(249,115,22,0.04) 100%);
+    border: 1px solid rgba(249,115,22,0.28); border-radius: 16px;
+    padding: 1.1rem 1.4rem; display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 2rem;
+  }
+  .gift-banner .gift-icon { font-size: 1.8rem; flex-shrink: 0; margin-top: 0.1rem; }
+  .gift-banner p { font-size: 0.86rem; color: var(--cream); line-height: 1.55; }
+  .gift-banner strong { color: var(--orange); }
+
+  .journal-entry-form {
+    background: linear-gradient(160deg, #192c57 0%, var(--navy-light) 100%);
+    border: 1px solid rgba(249,115,22,0.18); border-radius: 20px; padding: 2rem; margin-bottom: 2rem;
+  }
+  .journal-date { font-size: 0.72rem; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--orange); margin-bottom: 0.9rem; }
+  .prompt-cycle { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.9rem; }
+  .journal-prompt { font-family: var(--font-handwrite); font-size: 1.12rem; color: var(--gray); font-style: italic; flex: 1; transition: opacity 0.18s; }
+  .prompt-btn { background: none; border: none; cursor: pointer; color: var(--orange); font-size: 1rem; transition: transform 0.35s; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .prompt-btn:hover { transform: rotate(180deg); background: var(--orange-glow); }
+  .journal-entry-form textarea {
+    width: 100%; background: rgba(0,0,0,0.18); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px; color: var(--cream); font-family: var(--font-handwrite);
+    font-size: 1.12rem; line-height: 1.75; padding: 1rem 1.1rem; resize: vertical; min-height: 140px;
+    outline: none; transition: border-color 0.2s;
+  }
+  .journal-entry-form textarea:focus { border-color: rgba(249,115,22,0.5); }
+  .journal-word-count { font-size: 0.7rem; color: var(--gray); text-align: right; margin-top: 0.3rem; }
+
+  .goal-tracker { margin-top: 1.5rem; padding-top: 1.4rem; border-top: 1px solid rgba(255,255,255,0.07); }
+  .goal-tracker-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.8rem; }
+  .goal-tracker h4 { font-family: var(--font-display); letter-spacing: 2px; font-size: 1rem; color: var(--orange); }
+  .goal-item { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.55rem; animation: fadeUp 0.2s ease; }
+  .goal-check {
+    width: 20px; height: 20px; border: 2px solid var(--orange); border-radius: 6px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s; flex-shrink: 0;
+  }
+  .goal-check:hover { background: var(--orange-glow); }
+  .goal-check.checked { background: var(--orange); }
+  .goal-check.checked::after { content: '✓'; font-size: 0.75rem; color: var(--navy); font-weight: 900; }
+  .goal-label { font-size: 0.88rem; color: var(--cream); flex: 1; transition: opacity 0.2s; }
+  .goal-label.done { text-decoration: line-through; opacity: 0.45; }
+  .goal-remove { background: none; border: none; cursor: pointer; color: var(--red); font-size: 0.78rem; opacity: 0; transition: opacity 0.2s; padding: 0.1rem 0.3rem; border-radius: 4px; }
+  .goal-item:hover .goal-remove { opacity: 0.4; }
+  .goal-remove:hover { opacity: 1 !important; }
+
+  .mood-row { margin-top: 1.2rem; display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+  .mood-label { font-size: 0.7rem; color: var(--gray); letter-spacing: 1px; text-transform: uppercase; font-weight: 700; white-space: nowrap; }
+  .mood-picker { display: flex; gap: 0.35rem; }
+  .mood-btn {
+    background: none; border: 2px solid rgba(255,255,255,0.08); border-radius: 50%;
+    width: 36px; height: 36px; font-size: 1rem; cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .mood-btn:hover, .mood-btn.selected { border-color: var(--orange); background: var(--orange-glow); transform: scale(1.18); }
+
+  /* past entries */
+  .journal-past-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+  .journal-past-header h3 { font-family: var(--font-display); letter-spacing: 2px; font-size: 1.3rem; color: var(--white); }
+  .journal-past-header h3 span { color: var(--orange); }
+  .journal-entry-count { font-size: 0.7rem; color: var(--gray); letter-spacing: 1px; text-transform: uppercase; }
+
+  .journal-entry-card {
+    background: var(--navy-mid); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: var(--radius); padding: 1.25rem; margin-bottom: 0.85rem;
+    transition: box-shadow 0.2s, border-color 0.2s;
+  }
+  .journal-entry-card:hover { box-shadow: 0 4px 24px rgba(0,0,0,0.25); border-color: rgba(255,255,255,0.12); }
+  .jec-top   { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem; }
+  .jec-date  { font-size: 0.7rem; font-weight: 700; color: var(--orange); letter-spacing: 1.5px; text-transform: uppercase; }
+  .jec-right { display: flex; align-items: center; gap: 0.55rem; }
+  .jec-mood  { font-size: 1.15rem; }
+  .jec-body  { font-family: var(--font-handwrite); font-size: 1.08rem; color: var(--cream); line-height: 1.65; }
+  .jec-goals { margin-top: 0.55rem; font-size: 0.72rem; color: var(--gray); }
+  .jec-footer{ display: flex; align-items: center; justify-content: space-between; margin-top: 0.6rem; }
+  .jec-wordcount { font-size: 0.67rem; color: rgba(148,163,184,0.6); }
+  .jec-del {
+    background: none; border: none; cursor: pointer; color: var(--red);
+    font-size: 0.8rem; opacity: 0; transition: opacity 0.2s; padding: 0.2rem 0.4rem; border-radius: 6px;
+  }
+  .journal-entry-card:hover .jec-del { opacity: 0.35; }
+  .jec-del:hover { opacity: 1 !important; background: rgba(239,68,68,0.1); }
+
+  /* ─────────── EMPTY STATE ─────────── */
+  .empty { text-align: center; padding: 3rem 1rem; color: var(--gray); font-size: 0.88rem; }
+  .empty-icon { font-size: 2.8rem; margin-bottom: 0.8rem; opacity: 0.35; display: block; }
+  .empty strong { color: var(--white); display: block; margin-bottom: 0.4rem; font-size: 1rem; }
+
+  /* ─────────── FOOTER ─────────── */
+  footer {
+    position: relative; z-index: 1; text-align: center;
+    padding: 1.8rem 1rem; border-top: 1px solid rgba(255,255,255,0.06);
+    font-size: 0.76rem; color: var(--gray); line-height: 1.9;
+  }
+  footer strong { color: var(--orange); }
+  .footer-hearts { font-size: 1.1rem; margin-bottom: 0.3rem; display: block; }
+
+  /* ─────────── SCROLLBAR ─────────── */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: var(--navy); }
+  ::-webkit-scrollbar-thumb { background: rgba(249,115,22,0.6); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--orange); }
+
+  /* ─────────── PRINT ─────────── */
+  @media print {
+    header, nav, .note-editor, .notes-toolbar, .note-del, .jec-del, .btn,
+    .gift-banner, .goal-tracker, .mood-row, .prompt-btn, .quote-hero-actions,
+    .quote-copy-btn, footer, .quote-progress, .quote-counter,
+    .modal-overlay, #toast-container, .draft-bar,
+    .journal-past-header .btn { display:none!important; }
+    body  { background:#fff!important; color:#000!important; }
+    main  { padding: 0!important; }
+    .note-item, .journal-entry-card, .quote-card { border:1px solid #ddd!important; break-inside:avoid; margin-bottom:0.7rem; }
+    .note-item h3, .jec-body, .quote-text, .section-title { color:#000!important; }
+    .note-item p, .jec-wordcount { color:#555!important; }
+    .jec-date, .note-item-tag, .quote-author, .section-title span { color:#f97316!important; }
+    header { border-bottom:3px solid #f97316; background:#fff!important; }
+    .logo-text h1 { color:#f97316!important; }
+    .logo-emblem  { background:#f97316!important; box-shadow:none!important; animation:none!important; }
+    .stats-strip { page-break-after: always; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── TOAST CONTAINER ── -->
+<div id="toast-container"></div>
+
+<!-- ── NOTE VIEW MODAL ── -->
+<div class="modal-overlay hidden" id="note-modal" onclick="closeModal(event)">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeNoteModal()">✕</button>
+    <div class="modal-tag"  id="modal-tag"></div>
+    <div class="modal-title" id="modal-title"></div>
+    <div class="modal-body"  id="modal-body"></div>
+    <div class="modal-footer">
+      <div class="modal-date" id="modal-date"></div>
+      <button class="btn ghost" onclick="closeNoteModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── HEADER ── -->
+<header>
+  <div class="logo-area">
+    <div class="logo-emblem">BKB</div>
+    <div class="logo-text">
+      <h1>BKB Toolkit</h1>
+      <p>Barkada Kontra Bisyo · Club Tools</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="streak-badge" id="streak-badge" style="display:none">🔥 <span id="streak-num">0</span>-day streak</div>
+    <div class="header-badge">🎁 Gift of Appreciation</div>
+  </div>
+</header>
+
+<!-- ── NAV ── -->
+<nav>
+  <button class="active" data-tab="quotes"  onclick="showTab('quotes')"><span class="tab-icon">✨</span> <span class="tab-label">Quotes</span></button>
+  <button              data-tab="notes"   onclick="showTab('notes')"><span class="tab-icon">📋</span> <span class="tab-label">Notes</span></button>
+  <button              data-tab="journal" onclick="showTab('journal')"><span class="tab-icon">📖</span> <span class="tab-label">Journal</span></button>
+</nav>
+
+<main>
+
+<!-- ═══════════════════════ QUOTES ═══════════════════════ -->
+<div class="tab-panel active" id="tab-quotes">
+  <div class="section-title">Daily <span>Inspiration</span></div>
+  <div class="section-sub">Auto-rotates every 10 s · Click any card to copy</div>
+
+  <div class="quote-hero">
+    <div class="quote-progress" id="quote-progress"></div>
+    <div class="quote-counter"  id="quote-counter">1 / 15</div>
+    <div class="quote-text"     id="hero-quote-text"></div>
+    <div class="quote-author"   id="hero-quote-author"></div>
+    <div class="quote-hero-actions">
+      <button class="btn"           onclick="nextQuote()">🔀 Next</button>
+      <button class="btn secondary" onclick="copyHeroQuote()">📋 Copy</button>
+      <button class="btn secondary" onclick="window.print()">🖨 Print</button>
+    </div>
+  </div>
+
+  <div class="quotes-grid-header">
+    <h4>MORE QUOTES</h4>
+    <button class="btn ghost" onclick="renderQuotesGrid()">🔀 Shuffle</button>
+  </div>
+  <div class="quotes-grid" id="quotes-grid"></div>
+</div>
+
+<!-- ═══════════════════════ NOTES ═══════════════════════ -->
+<div class="tab-panel" id="tab-notes">
+  <div class="section-title">Meeting <span>Notes</span></div>
+  <div class="section-sub">Click a note to read · Ctrl+Enter to save</div>
+
+  <div class="stats-strip">
+    <div class="stat-box"><div class="stat-num" id="stat-total">0</div><div class="stat-label">Total</div></div>
+    <div class="stat-box"><div class="stat-num" id="stat-meeting">0</div><div class="stat-label">Meetings</div></div>
+    <div class="stat-box"><div class="stat-num" id="stat-ideas">0</div><div class="stat-label">Ideas</div></div>
+  </div>
+
+  <div class="note-editor" id="note-editor">
+    <input class="note-title" id="note-title-input" type="text" placeholder="Note Title..." maxlength="80" autocomplete="off">
+    <div class="note-divider"></div>
+    <textarea id="note-body-input"
+      placeholder="Write your note here...&#10;Meetings · Ideas · Campaign plans · Announcements"
+      oninput="updateCharCount(); saveDraft()"></textarea>
+    <div class="note-char-count" id="char-count">0 characters</div>
+    <div class="tag-row">
+      <span style="font-size:0.7rem;color:var(--gray);font-weight:700;text-transform:uppercase;letter-spacing:1px;flex-shrink:0;">Tag:</span>
+      <div class="editor-tag active" data-tag="Meeting"  onclick="selectEditorTag(this)">Meeting</div>
+      <div class="editor-tag"        data-tag="Idea"     onclick="selectEditorTag(this)">Idea</div>
+      <div class="editor-tag"        data-tag="Campaign" onclick="selectEditorTag(this)">Campaign</div>
+      <div class="editor-tag"        data-tag="General"  onclick="selectEditorTag(this)">General</div>
+      <div style="flex:1"></div>
+      <button class="btn"           onclick="saveNote()">💾 Save</button>
+      <button class="btn secondary" onclick="window.print()">🖨 Print</button>
+    </div>
+    <div class="draft-bar">
+      <span id="draft-status" class="draft-saved" style="display:none">✓ Draft saved</span>
+      <span></span>
+    </div>
+  </div>
+
+  <div class="notes-toolbar">
+    <div class="search-wrap">
+      <input type="text" id="note-search" placeholder="Search notes..." oninput="renderNotes()">
+    </div>
+    <div class="filter-tags">
+      <div class="filter-tag active" data-filter="All"      onclick="selectFilter(this)">All</div>
+      <div class="filter-tag"        data-filter="Meeting"  onclick="selectFilter(this)">Meeting</div>
+      <div class="filter-tag"        data-filter="Idea"     onclick="selectFilter(this)">Idea</div>
+      <div class="filter-tag"        data-filter="Campaign" onclick="selectFilter(this)">Campaign</div>
+      <div class="filter-tag"        data-filter="General"  onclick="selectFilter(this)">General</div>
+    </div>
+  </div>
+
+  <div class="notes-list" id="notes-list"></div>
+</div>
+
+<!-- ═══════════════════════ JOURNAL ═══════════════════════ -->
+<div class="tab-panel" id="tab-journal">
+  <div class="section-title">Reflection <span>Journal</span></div>
+  <div class="section-sub">Your personal advocacy diary</div>
+
+  <div class="gift-banner">
+    <div class="gift-icon">🎁</div>
+    <p>This journal is a gift to <strong>BKB</strong> — a space for your members to reflect on the good work you do every day in keeping your school free from vices. <strong>Salamat sa inyong pagsisikap!</strong></p>
+  </div>
+
+  <div class="journal-entry-form">
+    <div class="journal-date" id="journal-today-date"></div>
+    <div class="prompt-cycle">
+      <div class="journal-prompt" id="journal-prompt-text"></div>
+      <button class="prompt-btn" onclick="cyclePrompt()" title="New prompt">🔄</button>
+    </div>
+    <textarea id="journal-textarea" placeholder="Write your thoughts here..." oninput="updateWordCount()"></textarea>
+    <div class="journal-word-count" id="word-count">0 words</div>
+
+    <div class="goal-tracker">
+      <div class="goal-tracker-header">
+        <h4>🎯 Today's Advocacy Goals</h4>
+        <button class="btn ghost" onclick="clearDoneGoals()" id="clear-done-btn" style="display:none">Clear done</button>
+      </div>
+      <div id="goals-list"></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.8rem;">
+        <input type="text" id="new-goal-input"
+          placeholder="Add a goal... (press Enter)"
+          style="flex:1;background:rgba(0,0,0,0.18);border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:#fff;font-family:var(--font-body);font-size:0.85rem;padding:0.5rem 0.85rem;outline:none;transition:border-color 0.2s;"
+          onfocus="this.style.borderColor='rgba(249,115,22,0.6)'"
+          onblur="this.style.borderColor='rgba(255,255,255,0.1)'"
+          onkeydown="if(event.key==='Enter'){addGoal();event.preventDefault();}">
+        <button class="btn secondary" onclick="addGoal()" style="padding:0.5rem 1rem;">+ Add</button>
+      </div>
+    </div>
+
+    <div class="mood-row">
+      <span class="mood-label">Mood:</span>
+      <div class="mood-picker" id="mood-picker">
+        <button class="mood-btn" data-mood="😊" onclick="selectMood(this)" title="Happy">😊</button>
+        <button class="mood-btn" data-mood="💪" onclick="selectMood(this)" title="Motivated">💪</button>
+        <button class="mood-btn" data-mood="🔥" onclick="selectMood(this)" title="On fire">🔥</button>
+        <button class="mood-btn" data-mood="😔" onclick="selectMood(this)" title="Sad">😔</button>
+        <button class="mood-btn" data-mood="🤔" onclick="selectMood(this)" title="Thinking">🤔</button>
+        <button class="mood-btn" data-mood="😤" onclick="selectMood(this)" title="Frustrated">😤</button>
+      </div>
+      <button class="btn" onclick="saveJournalEntry()" style="margin-left:auto;">📖 Save Entry</button>
+    </div>
+  </div>
+
+  <div class="journal-past">
+    <div class="journal-past-header">
+      <h3>Past <span>Entries</span></h3>
+      <span class="journal-entry-count" id="journal-entry-count"></span>
+    </div>
+    <div id="journal-entries-list"></div>
+  </div>
+</div>
+
+</main>
+
+<footer>
+  <span class="footer-hearts">🧡💙🧡</span>
+  Made with love for <strong>Barkada Kontra Bisyo</strong> —
+  thank you for your dedication in making our school a better, vice-free place.<br>
+  <span style="opacity:0.45;font-size:0.68rem;">Your work matters. Every student you reach is a life changed.</span>
+</footer>
+
+<script>
+'use strict';
+// ════════════════════════════════════
+//  DATA
+// ════════════════════════════════════
+const QUOTES = [
+  { text: "The strongest person is not the one who never faces temptation — it is the one who chooses, every day, to rise above it.", author: "BKB Advocacy" },
+  { text: "One clear mind can change a hundred lives. Stay strong, stay clean, stay BKB.", author: "Barkada Kontra Bisyo" },
+  { text: "Hindi kailangang maging perpekto. Kailangan mo lang patuloy na subukan.", author: "BKB Wisdom" },
+  { text: "Your courage to say NO is the bravest word a young person can say.", author: "Anti-Vice Advocacy" },
+  { text: "Ang isang barkada na nagmamalasakit ay mas matibay kaysa sa anumang bisyo.", author: "BKB Motto" },
+  { text: "Change doesn't start in policy — it starts with one friend choosing a better path.", author: "Youth Advocacy" },
+  { text: "Every session you hold, every student you reach — you are saving futures.", author: "For BKB Members" },
+  { text: "Sobriety is not a sacrifice. It is a gift you give to your future self.", author: "Recovery Wisdom" },
+  { text: "Be the reason someone else believes they can say no.", author: "BKB Spirit" },
+  { text: "Ang tunay na tapang ay ang tumayo para sa tama kahit mahirap.", author: "Filipino Youth" },
+  { text: "A clear mind is your most powerful weapon against a world full of distractions.", author: "BKB Credo" },
+  { text: "You are not just fighting vices — you are building futures, one barkada at a time.", author: "BKB Mission" },
+  { text: "Walang imposible sa isang pusong nagmamalasakit sa kapwa.", author: "BKB Heart" },
+  { text: "Small acts of courage, done consistently, create massive change.", author: "Advocacy Wisdom" },
+  { text: "Ang kabataan ay ang pag-asa ng bayan — at BKB ay nagpoprotekta sa pag-asang iyon.", author: "BKB Legacy" },
+];
+
+const PROMPTS = [
+  "What did BKB accomplish today?",
+  "Which student did you help today, and how?",
+  "What challenge did your team overcome this week?",
+  "What are you most proud of in your advocacy work?",
+  "How has BKB made a difference in your school?",
+  "What personal goal did you work toward today?",
+  "Who inspired you in your anti-vice journey today?",
+  "What would you tell a student struggling with addiction?",
+  "Describe a moment today when BKB made a real impact.",
+  "What is one thing you want to do better in your advocacy?",
+  "How did you encourage a fellow member today?",
+  "What does a vice-free school mean to you personally?",
+];
+
+// ════════════════════════════════════
+//  STATE
+// ════════════════════════════════════
+let notes    = load('bkb-notes',    []);
+let journals = load('bkb-journals', []);
+let goals    = load('bkb-goals',    []);
+
+let currentEditorTag = 'Meeting';
+let currentFilter    = 'All';
+let currentMood      = '';
+let currentPromptIdx = 0;
+let quoteIdx         = 0;
+let quoteTimer       = null;
+let draftTimer       = null;
+let pendingDeleteId  = null;
+
+function load(key, def) {
+  try { return JSON.parse(localStorage.getItem(key)) || def; } catch { return def; }
+}
+function save() {
+  localStorage.setItem('bkb-notes',    JSON.stringify(notes));
+  localStorage.setItem('bkb-journals', JSON.stringify(journals));
+  localStorage.setItem('bkb-goals',    JSON.stringify(goals));
+}
+
+// ════════════════════════════════════
+//  UTILITIES
+// ════════════════════════════════════
+function esc(str) {
+  return String(str ?? '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+function escNl(str) {
+  return esc(str).replace(/\n/g,'<br>');
+}
+
+function toast(msg, type = 'success') {
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  const icon = type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️';
+  el.innerHTML = `${icon} ${msg}`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 2900);
+}
+
+function todayKey() {
+  const d = new Date();
+  // zero-pad month to avoid string sort issues: YYYY-MM-DD
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text)
+      .then(() => toast('Copied to clipboard!'))
+      .catch(() => fallbackCopy(text));
+  } else { fallbackCopy(text); }
+}
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  try { document.execCommand('copy'); toast('Copied!'); }
+  catch { toast('Could not copy.', 'error'); }
+  document.body.removeChild(ta);
+}
+
+// ════════════════════════════════════
+//  TABS
+// ════════════════════════════════════
+function showTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.querySelector(`nav button[data-tab="${name}"]`).classList.add('active');
+}
+
+// ════════════════════════════════════
+//  MODAL (note viewer)
+// ════════════════════════════════════
+function openNoteModal(note) {
+  document.getElementById('modal-tag').textContent   = note.tag;
+  document.getElementById('modal-title').textContent = note.title;
+  document.getElementById('modal-body').innerHTML    = escNl(note.body);
+  document.getElementById('modal-date').textContent  = note.date;
+  document.getElementById('note-modal').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+function closeNoteModal() {
+  document.getElementById('note-modal').classList.add('hidden');
+  document.body.style.overflow = '';
+}
+function closeModal(e) {
+  if (e.target === document.getElementById('note-modal')) closeNoteModal();
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeNoteModal();
+});
+
+// ════════════════════════════════════
+//  QUOTES
+// ════════════════════════════════════
+function setHeroQuote(idx, animate) {
+  const q  = QUOTES[idx];
+  const ht = document.getElementById('hero-quote-text');
+  const ha = document.getElementById('hero-quote-author');
+  const hc = document.getElementById('quote-counter');
+  hc.textContent = `${idx + 1} / ${QUOTES.length}`;
+
+  const bar = document.getElementById('quote-progress');
+  bar.style.animation = 'none';
+  void bar.offsetWidth;
+  bar.style.animation = 'qprogress 10s linear';
+
+  if (animate) {
+    ht.style.opacity = 0; ha.style.opacity = 0;
+    setTimeout(() => {
+      ht.textContent = '\u201C' + q.text + '\u201D';
+      ha.textContent = '\u2014 ' + q.author;
+      ht.style.opacity = 1; ha.style.opacity = 1;
+    }, 260);
+  } else {
+    ht.textContent = '\u201C' + q.text + '\u201D';
+    ha.textContent = '\u2014 ' + q.author;
+  }
+}
+
+function nextQuote() {
+  quoteIdx = (quoteIdx + 1) % QUOTES.length;
+  setHeroQuote(quoteIdx, true);
+  clearInterval(quoteTimer);
+  startQuoteTimer();
+}
+
+function startQuoteTimer() {
+  quoteTimer = setInterval(() => {
+    quoteIdx = (quoteIdx + 1) % QUOTES.length;
+    setHeroQuote(quoteIdx, true);
+  }, 10000);
+}
+
+function copyHeroQuote() {
+  const q = QUOTES[quoteIdx];
+  copyText(`\u201C${q.text}\u201D \u2014 ${q.author}`);
+}
+
+function renderQuotesGrid() {
+  // exclude current hero quote from grid
+  const pool = QUOTES.filter((_, i) => i !== quoteIdx)
+                     .sort(() => Math.random() - 0.5)
+                     .slice(0, 6);
+  document.getElementById('quotes-grid').innerHTML = pool.map(q => {
+    const qIdx = QUOTES.indexOf(q);
+    return `<div class="quote-card" onclick="copyQuoteByIdx(${qIdx})">
+      <button class="quote-copy-btn" onclick="event.stopPropagation();copyQuoteByIdx(${qIdx})" title="Copy">📋</button>
+      <p>\u201C${esc(q.text)}\u201D</p>
+      <small>\u2014 ${esc(q.author)}</small>
+    </div>`;
+  }).join('');
+}
+
+function copyQuoteByIdx(idx) {
+  const q = QUOTES[idx];
+  copyText(`\u201C${q.text}\u201D \u2014 ${q.author}`);
+}
+
+// init quotes
+['hero-quote-text','hero-quote-author'].forEach(id => {
+  document.getElementById(id).style.transition = 'opacity 0.25s';
+});
+setHeroQuote(0, false);
+renderQuotesGrid();
+startQuoteTimer();
+
+// ════════════════════════════════════
+//  NOTES — DRAFT AUTOSAVE
+// ════════════════════════════════════
+(function restoreDraft() {
+  try {
+    const d = JSON.parse(localStorage.getItem('bkb-draft'));
+    if (d) {
+      if (d.title) document.getElementById('note-title-input').value = d.title;
+      if (d.body)  document.getElementById('note-body-input').value  = d.body;
+      updateCharCount();
+      if (d.title || d.body) {
+        const ds = document.getElementById('draft-status');
+        ds.style.display = 'inline'; ds.textContent = '✓ Draft restored';
+      }
+    }
+  } catch {}
+})();
+
+function saveDraft() {
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(() => {
+    const title = document.getElementById('note-title-input').value;
+    const body  = document.getElementById('note-body-input').value;
+    localStorage.setItem('bkb-draft', JSON.stringify({ title, body }));
+    const ds = document.getElementById('draft-status');
+    ds.style.display = 'inline'; ds.textContent = '✓ Draft saved';
+  }, 800);
+}
+document.getElementById('note-title-input').addEventListener('input', saveDraft);
+
+function clearDraft() {
+  localStorage.removeItem('bkb-draft');
+  document.getElementById('draft-status').style.display = 'none';
+}
+
+function selectEditorTag(el) {
+  document.querySelectorAll('.editor-tag').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  currentEditorTag = el.dataset.tag;
+}
+
+function selectFilter(el) {
+  document.querySelectorAll('.filter-tag').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  currentFilter = el.dataset.filter;
+  renderNotes();
+}
+
+function updateCharCount() {
+  const len = document.getElementById('note-body-input').value.length;
+  document.getElementById('char-count').textContent =
+    len.toLocaleString() + ' character' + (len !== 1 ? 's' : '');
+}
+
+function saveNote() {
+  const title = document.getElementById('note-title-input').value.trim();
+  const body  = document.getElementById('note-body-input').value.trim();
+  if (!title && !body) { toast('Please write something first!', 'error'); return; }
+  notes.unshift({
+    id: Date.now(),
+    title: title || 'Untitled',
+    body, tag: currentEditorTag,
+    date: new Date().toLocaleDateString('en-PH', { month:'short', day:'numeric', year:'numeric' })
+  });
+  document.getElementById('note-title-input').value = '';
+  document.getElementById('note-body-input').value  = '';
+  updateCharCount();
+  clearDraft();
+  save(); renderNotes(); updateNoteStats();
+  toast('Note saved! 📝');
+}
+
+// ── Inline delete (no confirm dialog) ──
+function askDeleteNote(id, btn) {
+  // reset any other open confirm
+  document.querySelectorAll('.note-del-confirm.visible').forEach(el => el.classList.remove('visible'));
+  document.querySelectorAll('.note-del').forEach(el => el.style.display = '');
+  const meta = btn.closest('.note-meta');
+  btn.style.display = 'none';
+  meta.querySelector('.note-del-confirm').classList.add('visible');
+}
+function confirmDeleteNote(id) {
+  notes = notes.filter(n => n.id !== id);
+  save(); renderNotes(); updateNoteStats();
+  toast('Note deleted.', 'error');
+}
+function cancelDeleteNote(btn) {
+  const meta = btn.closest('.note-meta');
+  meta.querySelector('.note-del-confirm').classList.remove('visible');
+  meta.querySelector('.note-del').style.display = '';
+}
+
+function renderNotes() {
+  const search   = document.getElementById('note-search').value.toLowerCase();
+  const list     = document.getElementById('notes-list');
+  const filtered = notes.filter(n => {
+    const matchSearch = n.title.toLowerCase().includes(search) || n.body.toLowerCase().includes(search);
+    const matchFilter = currentFilter === 'All' || n.tag === currentFilter;
+    return matchSearch && matchFilter;
+  });
+  if (!filtered.length) {
+    const msg = search || currentFilter !== 'All'
+      ? '<strong>No notes found</strong>Try a different search or filter.'
+      : '<strong>No notes yet</strong>Start writing above!';
+    list.innerHTML = `<div class="empty" style="grid-column:1/-1"><span class="empty-icon">📝</span>${msg}</div>`;
+    return;
+  }
+  list.innerHTML = filtered.map(n => `
+    <div class="note-item" onclick="openNoteModal(${JSON.stringify({id:n.id,title:n.title,body:n.body,tag:n.tag,date:n.date}).replace(/"/g,'&quot;')})">
+      <div class="note-item-tag">${esc(n.tag)}</div>
+      <h3>${esc(n.title)}</h3>
+      <p>${esc(n.body)}</p>
+      <div class="note-meta">
+        <span>${n.date}</span>
+        <div style="display:flex;align-items:center;gap:0.4rem;">
+          <div class="note-del-confirm">
+            <span>Delete?</span>
+            <button class="note-del-yes" onclick="event.stopPropagation();confirmDeleteNote(${n.id})">Yes</button>
+            <button class="note-del-no"  onclick="event.stopPropagation();cancelDeleteNote(this)">No</button>
+          </div>
+          <button class="note-del" onclick="event.stopPropagation();askDeleteNote(${n.id},this)">🗑 Delete</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateNoteStats() {
+  document.getElementById('stat-total').textContent   = notes.length;
+  document.getElementById('stat-meeting').textContent = notes.filter(n => n.tag === 'Meeting').length;
+  document.getElementById('stat-ideas').textContent   = notes.filter(n => n.tag === 'Idea' || n.tag === 'Campaign').length;
+}
+
+// openNoteModal via data attribute (safe JSON parse)
+// Override the onclick to use note id lookup
+document.getElementById('notes-list').addEventListener('click', function(e) {
+  const item = e.target.closest('.note-item');
+  if (!item) return;
+  if (e.target.closest('.note-meta')) return; // don't open modal from meta area
+  // get id from delete button
+  const delBtn = item.querySelector('.note-del');
+  if (delBtn) {
+    const match = delBtn.getAttribute('onclick').match(/\d+/);
+    if (match) {
+      const id = parseInt(match[0]);
+      const n  = notes.find(n => n.id === id);
+      if (n) openNoteModal(n);
+    }
+  }
+});
+// prevent double-fire from inline onclick
+document.getElementById('notes-list').addEventListener('click', e => {}, true);
+
+// Ctrl+Enter to save note
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    if (document.querySelector('.tab-panel.active')?.id === 'tab-notes') saveNote();
+  }
+});
+
+renderNotes();
+updateNoteStats();
+
+// ════════════════════════════════════
+//  JOURNAL
+// ════════════════════════════════════
+document.getElementById('journal-today-date').textContent =
+  new Date().toLocaleDateString('en-PH', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+const promptEl = document.getElementById('journal-prompt-text');
+promptEl.textContent = PROMPTS[0];
+
+function cyclePrompt() {
+  currentPromptIdx = (currentPromptIdx + 1) % PROMPTS.length;
+  promptEl.style.opacity = '0';
+  setTimeout(() => { promptEl.textContent = PROMPTS[currentPromptIdx]; promptEl.style.opacity = '1'; }, 180);
+}
+promptEl.style.transition = 'opacity 0.18s';
+
+function updateWordCount() {
+  const val   = document.getElementById('journal-textarea').value.trim();
+  const words = val ? val.split(/\s+/).filter(Boolean).length : 0;
+  document.getElementById('word-count').textContent =
+    words.toLocaleString() + ' word' + (words !== 1 ? 's' : '');
+}
+
+function selectMood(btn) {
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  currentMood = btn.dataset.mood;
+}
+
+function saveJournalEntry() {
+  const body = document.getElementById('journal-textarea').value.trim();
+  if (!body) { toast('Please write your reflection first!', 'error'); return; }
+  const words = body.split(/\s+/).filter(Boolean).length;
+  const doneGoals = goals.filter(g => g.done).map(g => g.text);
+  journals.unshift({
+    id: Date.now(), body, mood: currentMood, words,
+    date: new Date().toLocaleDateString('en-PH', { weekday:'short', month:'short', day:'numeric', year:'numeric' }),
+    dateKey: todayKey(),
+    goals: doneGoals
+  });
+  document.getElementById('journal-textarea').value = '';
+  currentMood = '';
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+  goals = goals.map(g => ({ ...g, done: false }));
+  updateWordCount();
+  save(); renderJournal(); renderGoals(); updateStreak();
+  toast('Journal entry saved! 🌟');
+}
+
+function deleteJournal(id) {
+  // inline confirm: toggle a "sure?" state on the button
+  const btn = event.currentTarget;
+  if (btn.dataset.confirming === '1') {
+    journals = journals.filter(j => j.id !== id);
+    save(); renderJournal(); updateStreak();
+    toast('Entry deleted.', 'error');
+  } else {
+    btn.dataset.confirming = '1';
+    btn.textContent = 'Sure?';
+    btn.style.opacity = '1';
+    btn.style.color = 'var(--red)';
+    setTimeout(() => {
+      btn.dataset.confirming = '0';
+      btn.textContent = '🗑';
+      btn.style.color = '';
+      btn.style.opacity = '';
+    }, 2500);
+  }
+}
+
+function renderJournal() {
+  const el = document.getElementById('journal-entries-list');
+  const countEl = document.getElementById('journal-entry-count');
+  countEl.textContent = journals.length ? `${journals.length} entr${journals.length !== 1 ? 'ies' : 'y'}` : '';
+
+  if (!journals.length) {
+    el.innerHTML = '<div class="empty"><span class="empty-icon">🌟</span><strong>No entries yet</strong>Start your first reflection above!</div>';
+    return;
+  }
+  el.innerHTML = journals.map(j => `
+    <div class="journal-entry-card">
+      <div class="jec-top">
+        <div class="jec-date">${j.date}</div>
+        <div class="jec-right">
+          <div class="jec-mood">${j.mood || ''}</div>
+          <button class="jec-del" onclick="deleteJournal(${j.id})" title="Delete entry">🗑</button>
+        </div>
+      </div>
+      <div class="jec-body">${escNl(j.body)}</div>
+      ${j.goals && j.goals.length ? `<div class="jec-goals">✅ Goals: ${esc(j.goals.join(', '))}</div>` : ''}
+      <div class="jec-footer">
+        <div class="jec-wordcount">${j.words || 0} words</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ════════════════════════════════════
+//  GOALS
+// ════════════════════════════════════
+function addGoal() {
+  const input = document.getElementById('new-goal-input');
+  const text  = input.value.trim();
+  if (!text) return;
+  goals.push({ id: Date.now(), text, done: false });
+  input.value = '';
+  save(); renderGoals();
+}
+
+function toggleGoal(id) {
+  goals = goals.map(g => g.id === id ? { ...g, done: !g.done } : g);
+  save(); renderGoals();
+}
+
+function removeGoal(id) {
+  goals = goals.filter(g => g.id !== id);
+  save(); renderGoals();
+}
+
+function clearDoneGoals() {
+  goals = goals.filter(g => !g.done);
+  save(); renderGoals();
+  toast('Done goals cleared!');
+}
+
+function renderGoals() {
+  const el    = document.getElementById('goals-list');
+  const clearBtn = document.getElementById('clear-done-btn');
+  const hasDone  = goals.some(g => g.done);
+  clearBtn.style.display = hasDone ? '' : 'none';
+
+  if (!goals.length) {
+    el.innerHTML = '<div style="font-size:0.82rem;color:var(--gray);padding:0.3rem 0 0.6rem;">No goals yet — add one below!</div>';
+    return;
+  }
+  el.innerHTML = goals.map(g => `
+    <div class="goal-item">
+      <div class="goal-check ${g.done ? 'checked' : ''}" onclick="toggleGoal(${g.id})" title="Toggle"></div>
+      <div class="goal-label${g.done ? ' done' : ''}">${esc(g.text)}</div>
+      <button class="goal-remove" onclick="removeGoal(${g.id})" title="Remove">✕</button>
+    </div>
+  `).join('');
+}
+
+// ════════════════════════════════════
+//  STREAK — fixed todayKey format
+// ════════════════════════════════════
+function updateStreak() {
+  const badge = document.getElementById('streak-badge');
+  if (!journals.length) { badge.style.display = 'none'; return; }
+
+  const keys = [...new Set(journals.map(j => j.dateKey).filter(Boolean))].sort().reverse();
+  let streak = 0;
+  const today = new Date(); today.setHours(0,0,0,0);
+
+  for (let i = 0; i < keys.length; i++) {
+    const d = new Date(keys[i]); // ISO YYYY-MM-DD parses correctly
+    const diff = Math.round((today.getTime() - d.getTime()) / 86400000);
+    if (diff === i) streak++;
+    else break;
+  }
+
+  if (streak > 0) {
+    document.getElementById('streak-num').textContent = streak;
+    badge.style.display = 'flex';
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+// ════════════════════════════════════
+//  INIT
+// ════════════════════════════════════
+renderJournal();
+renderGoals();
+updateStreak();
+</script>
+</body>
+</html>
