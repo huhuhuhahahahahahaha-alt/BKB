@@ -839,6 +839,14 @@ function esc(str) {
 function escNl(str) {
   return esc(str).replace(/\n/g,'<br>');
 }
+function escXml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
 
 function toast(msg, type = 'success') {
   const el = document.createElement('div');
@@ -877,8 +885,11 @@ function fallbackCopy(text) {
 function showTab(name) {
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
-  document.getElementById('tab-' + name).classList.add('active');
-  document.querySelector(`nav button[data-tab="${name}"]`).classList.add('active');
+  const panel = document.getElementById('tab-' + name);
+  const navBtn = document.querySelector(`nav button[data-tab="${name}"]`);
+  if (!panel || !navBtn) return;
+  panel.classList.add('active');
+  navBtn.classList.add('active');
 }
 
 // ════════════════════════════════════
@@ -1086,7 +1097,7 @@ function renderNotes() {
     return;
   }
   list.innerHTML = filtered.map(n => `
-    <div class="note-item" onclick="openNoteModal(${JSON.stringify({id:n.id,title:n.title,body:n.body,tag:n.tag,date:n.date}).replace(/"/g,'&quot;')})">
+    <div class="note-item" data-note-id="${n.id}" role="button" tabindex="0" aria-label="Open note ${esc(n.title)}">
       <div class="note-item-tag">${esc(n.tag)}</div>
       <h3>${esc(n.title)}</h3>
       <p>${esc(n.body)}</p>
@@ -1111,25 +1122,25 @@ function updateNoteStats() {
   document.getElementById('stat-ideas').textContent   = notes.filter(n => n.tag === 'Idea' || n.tag === 'Campaign').length;
 }
 
-// openNoteModal via data attribute (safe JSON parse)
-// Override the onclick to use note id lookup
+// openNoteModal via stable data-note-id lookup
 document.getElementById('notes-list').addEventListener('click', function(e) {
   const item = e.target.closest('.note-item');
   if (!item) return;
   if (e.target.closest('.note-meta')) return; // don't open modal from meta area
-  // get id from delete button
-  const delBtn = item.querySelector('.note-del');
-  if (delBtn) {
-    const match = delBtn.getAttribute('onclick').match(/\d+/);
-    if (match) {
-      const id = parseInt(match[0]);
-      const n  = notes.find(n => n.id === id);
-      if (n) openNoteModal(n);
-    }
-  }
+  const id = Number(item.dataset.noteId);
+  if (!id) return;
+  const n = notes.find(note => note.id === id);
+  if (n) openNoteModal(n);
 });
-// prevent double-fire from inline onclick
-document.getElementById('notes-list').addEventListener('click', e => {}, true);
+document.getElementById('notes-list').addEventListener('keydown', function(e) {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const item = e.target.closest('.note-item');
+  if (!item) return;
+  e.preventDefault();
+  const id = Number(item.dataset.noteId);
+  const n = notes.find(note => note.id === id);
+  if (n) openNoteModal(n);
+});
 
 // Ctrl+Enter to save note
 document.addEventListener('keydown', e => {
@@ -1253,7 +1264,7 @@ function renderStickerStudio() {
   `;
 
   list.innerHTML = STICKERS.map((item, idx) => `
-    <button class="sticker-chip ${idx === selectedStickerIdx ? 'active' : ''}" onclick="selectSticker(${idx})">
+    <button type="button" class="sticker-chip ${idx === selectedStickerIdx ? 'active' : ''}" onclick="selectSticker(${idx})">
       <strong>${item.emoji} ${esc(item.title)}</strong>
       <span>${esc(item.slogan)}</span>
     </button>
@@ -1272,13 +1283,15 @@ function copyStickerCaption() {
 
 function downloadStickerSVG() {
   const s = STICKERS[selectedStickerIdx];
+  const safeTitle = escXml(s.title);
+  const safeSlogan = escXml(s.slogan);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
   <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${s.palette[0]}"/><stop offset="100%" stop-color="${s.palette[1]}"/></linearGradient></defs>
   <rect width="1080" height="1080" rx="180" fill="#0d1b3e"/>
   <rect x="95" y="95" width="890" height="890" rx="140" fill="url(#g)" opacity="0.92"/>
   <text x="540" y="430" text-anchor="middle" font-size="220">${s.emoji}</text>
-  <text x="540" y="585" text-anchor="middle" fill="#ffffff" font-size="112" font-family="Arial Black, Arial" letter-spacing="2">${s.title}</text>
-  <text x="540" y="680" text-anchor="middle" fill="#f8fafc" font-size="42" font-family="Arial">${s.slogan}</text>
+  <text x="540" y="585" text-anchor="middle" fill="#ffffff" font-size="112" font-family="Arial Black, Arial" letter-spacing="2">${safeTitle}</text>
+  <text x="540" y="680" text-anchor="middle" fill="#f8fafc" font-size="42" font-family="Arial">${safeSlogan}</text>
   </svg>`;
   const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
   const url = URL.createObjectURL(blob);
@@ -1373,15 +1386,25 @@ renderGoals();
 updateStreak();
 renderStickerStudio();
 
-document.getElementById('sticker-preview').addEventListener('mousemove', (e) => {
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const stickerPreview = document.getElementById('sticker-preview');
+let stickerRafId = null;
+
+function applyStickerTilt(clientX, clientY) {
+  if (prefersReducedMotion) return;
   const card = document.getElementById('sticker-card');
   if (!card) return;
-  const rect = e.currentTarget.getBoundingClientRect();
-  const x = ((e.clientX - rect.left) / rect.width - 0.5) * 12;
-  const y = ((e.clientY - rect.top) / rect.height - 0.5) * -12;
+  const rect = stickerPreview.getBoundingClientRect();
+  const x = ((clientX - rect.left) / rect.width - 0.5) * 12;
+  const y = ((clientY - rect.top) / rect.height - 0.5) * -12;
   card.style.transform = `rotateX(${y}deg) rotateY(${x}deg)`;
+}
+
+stickerPreview.addEventListener('pointermove', (e) => {
+  if (stickerRafId) cancelAnimationFrame(stickerRafId);
+  stickerRafId = requestAnimationFrame(() => applyStickerTilt(e.clientX, e.clientY));
 });
-document.getElementById('sticker-preview').addEventListener('mouseleave', () => {
+stickerPreview.addEventListener('pointerleave', () => {
   const card = document.getElementById('sticker-card');
   if (card) card.style.transform = 'rotateX(0deg) rotateY(0deg)';
 });
