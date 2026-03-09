@@ -247,6 +247,79 @@
   .quote-card:hover .quote-copy-btn { opacity: 1; }
   .quote-copy-btn:hover { color: var(--orange); background: var(--orange-glow); }
 
+  /* ─────────── STICKERS (3D STUDIO) ─────────── */
+  .sticker-stage {
+    margin-bottom: 1.1rem;
+    perspective: 1200px;
+  }
+  .sticker-preview {
+    background: radial-gradient(100% 120% at 20% 10%, #25386f 0%, #11214a 62%, #0a1633 100%);
+    border: 1px solid rgba(249,115,22,0.3);
+    border-radius: 22px;
+    min-height: 260px;
+    padding: 1.4rem;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    position: relative;
+  }
+  .sticker-preview::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(135deg, rgba(255,255,255,0.08), transparent 40%, rgba(249,115,22,0.08));
+  }
+  .sticker-card {
+    width: min(380px, 100%);
+    padding: 1rem;
+    border-radius: 26px;
+    border: 2px solid rgba(255,255,255,0.75);
+    background: linear-gradient(145deg, rgba(255,255,255,0.22), rgba(255,255,255,0.07));
+    box-shadow: 0 18px 35px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.08) inset;
+    transform-style: preserve-3d;
+    transition: transform 0.25s ease;
+  }
+  .sticker-emoji { font-size: 4rem; line-height: 1; text-align: center; display: block; transform: translateZ(34px); }
+  .sticker-title {
+    margin-top: 0.75rem;
+    font-family: var(--font-display);
+    font-size: 2rem;
+    letter-spacing: 2px;
+    color: var(--white);
+    text-align: center;
+    transform: translateZ(24px);
+  }
+  .sticker-slogan {
+    margin-top: 0.35rem;
+    text-align: center;
+    font-size: 0.86rem;
+    color: var(--cream);
+    letter-spacing: 0.5px;
+    transform: translateZ(20px);
+  }
+  .sticker-options { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.8rem; }
+  @media(max-width:700px){ .sticker-options{grid-template-columns:1fr 1fr;} }
+  .sticker-chip {
+    border: 1px solid rgba(255,255,255,0.12);
+    background: var(--navy-mid);
+    color: var(--white);
+    border-radius: 14px;
+    padding: 0.8rem;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.16s, border-color 0.16s, box-shadow 0.16s;
+  }
+  .sticker-chip:hover { transform: translateY(-2px); border-color: rgba(249,115,22,0.45); }
+  .sticker-chip.active {
+    border-color: var(--orange);
+    box-shadow: 0 6px 18px rgba(249,115,22,0.16);
+    background: linear-gradient(145deg, rgba(249,115,22,0.16), rgba(249,115,22,0.05));
+  }
+  .sticker-chip strong { display: block; font-size: 0.88rem; }
+  .sticker-chip span { font-size: 0.72rem; color: var(--gray); }
+  .sticker-actions { margin-top: 0.9rem; display: flex; flex-wrap: wrap; gap: 0.6rem; }
+
   /* ─────────── STATS STRIP ─────────── */
   .stats-strip { display: grid; grid-template-columns: repeat(3,1fr); gap: 1rem; margin-bottom: 2rem; }
   @media(max-width:480px){ .stats-strip{grid-template-columns:1fr 1fr} }
@@ -519,6 +592,7 @@
   <button class="active" data-tab="quotes"  onclick="showTab('quotes')"><span class="tab-icon">✨</span> <span class="tab-label">Quotes</span></button>
   <button              data-tab="notes"   onclick="showTab('notes')"><span class="tab-icon">📋</span> <span class="tab-label">Notes</span></button>
   <button              data-tab="journal" onclick="showTab('journal')"><span class="tab-icon">📖</span> <span class="tab-label">Journal</span></button>
+  <button              data-tab="stickers" onclick="showTab('stickers')"><span class="tab-icon">🧿</span> <span class="tab-label">Stickers</span></button>
 </nav>
 
 <main>
@@ -595,6 +669,23 @@
   </div>
 
   <div class="notes-list" id="notes-list"></div>
+</div>
+
+<!-- ═══════════════════════ STICKERS ═══════════════════════ -->
+<div class="tab-panel" id="tab-stickers">
+  <div class="section-title">Sticker <span>Studio</span></div>
+  <div class="section-sub">3D advocacy sticker concepts · copy caption or download SVG</div>
+
+  <div class="sticker-stage">
+    <div class="sticker-preview" id="sticker-preview"></div>
+  </div>
+
+  <div class="sticker-options" id="sticker-options"></div>
+
+  <div class="sticker-actions">
+    <button class="btn" onclick="copyStickerCaption()">📋 Copy caption</button>
+    <button class="btn secondary" onclick="downloadStickerSVG()">⬇️ Download SVG</button>
+  </div>
 </div>
 
 <!-- ═══════════════════════ JOURNAL ═══════════════════════ -->
@@ -703,6 +794,15 @@ const PROMPTS = [
   "What does a vice-free school mean to you personally?",
 ];
 
+const STICKERS = [
+  { emoji: '🛡️', title: 'SAFE CHOICES', slogan: 'Lakas ng barkada, iwas-bisyo araw-araw.', palette: ['#ffb347','#ff7a18'] },
+  { emoji: '🌟', title: 'BKB HERO', slogan: 'Real courage is saying NO with pride.', palette: ['#7dd3fc','#2563eb'] },
+  { emoji: '🤝', title: 'SOLID BARKADA', slogan: 'We protect each other from harmful habits.', palette: ['#f9a8d4','#ec4899'] },
+  { emoji: '🔥', title: 'FOCUS MODE', slogan: 'Dreams over distractions. Future over vices.', palette: ['#f59e0b','#ef4444'] },
+  { emoji: '💙', title: 'CLEAR MIND', slogan: 'Kalusugan, kinabukasan, at malasakit.', palette: ['#67e8f9','#0ea5e9'] },
+  { emoji: '🎓', title: 'VICE-FREE CAMPUS', slogan: 'Learning grows where discipline leads.', palette: ['#86efac','#16a34a'] },
+];
+
 // ════════════════════════════════════
 //  STATE
 // ════════════════════════════════════
@@ -717,7 +817,7 @@ let currentPromptIdx = 0;
 let quoteIdx         = 0;
 let quoteTimer       = null;
 let draftTimer       = null;
-let pendingDeleteId  = null;
+let selectedStickerIdx = 0;
 
 function load(key, def) {
   try { return JSON.parse(localStorage.getItem(key)) || def; } catch { return def; }
@@ -738,6 +838,14 @@ function esc(str) {
 }
 function escNl(str) {
   return esc(str).replace(/\n/g,'<br>');
+}
+function escXml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
 }
 
 function toast(msg, type = 'success') {
@@ -777,8 +885,11 @@ function fallbackCopy(text) {
 function showTab(name) {
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
-  document.getElementById('tab-' + name).classList.add('active');
-  document.querySelector(`nav button[data-tab="${name}"]`).classList.add('active');
+  const panel = document.getElementById('tab-' + name);
+  const navBtn = document.querySelector(`nav button[data-tab="${name}"]`);
+  if (!panel || !navBtn) return;
+  panel.classList.add('active');
+  navBtn.classList.add('active');
 }
 
 // ════════════════════════════════════
@@ -986,7 +1097,7 @@ function renderNotes() {
     return;
   }
   list.innerHTML = filtered.map(n => `
-    <div class="note-item" onclick="openNoteModal(${JSON.stringify({id:n.id,title:n.title,body:n.body,tag:n.tag,date:n.date}).replace(/"/g,'&quot;')})">
+    <div class="note-item" data-note-id="${n.id}" role="button" tabindex="0" aria-label="Open note ${esc(n.title)}">
       <div class="note-item-tag">${esc(n.tag)}</div>
       <h3>${esc(n.title)}</h3>
       <p>${esc(n.body)}</p>
@@ -1011,25 +1122,25 @@ function updateNoteStats() {
   document.getElementById('stat-ideas').textContent   = notes.filter(n => n.tag === 'Idea' || n.tag === 'Campaign').length;
 }
 
-// openNoteModal via data attribute (safe JSON parse)
-// Override the onclick to use note id lookup
+// openNoteModal via stable data-note-id lookup
 document.getElementById('notes-list').addEventListener('click', function(e) {
   const item = e.target.closest('.note-item');
   if (!item) return;
   if (e.target.closest('.note-meta')) return; // don't open modal from meta area
-  // get id from delete button
-  const delBtn = item.querySelector('.note-del');
-  if (delBtn) {
-    const match = delBtn.getAttribute('onclick').match(/\d+/);
-    if (match) {
-      const id = parseInt(match[0]);
-      const n  = notes.find(n => n.id === id);
-      if (n) openNoteModal(n);
-    }
-  }
+  const id = Number(item.dataset.noteId);
+  if (!id) return;
+  const n = notes.find(note => note.id === id);
+  if (n) openNoteModal(n);
 });
-// prevent double-fire from inline onclick
-document.getElementById('notes-list').addEventListener('click', e => {}, true);
+document.getElementById('notes-list').addEventListener('keydown', function(e) {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const item = e.target.closest('.note-item');
+  if (!item) return;
+  e.preventDefault();
+  const id = Number(item.dataset.noteId);
+  const n = notes.find(note => note.id === id);
+  if (n) openNoteModal(n);
+});
 
 // Ctrl+Enter to save note
 document.addEventListener('keydown', e => {
@@ -1092,7 +1203,8 @@ function saveJournalEntry() {
 
 function deleteJournal(id) {
   // inline confirm: toggle a "sure?" state on the button
-  const btn = event.currentTarget;
+  const btn = document.querySelector(`.jec-del[data-journal-id="${id}"]`);
+  if (!btn) return;
   if (btn.dataset.confirming === '1') {
     journals = journals.filter(j => j.id !== id);
     save(); renderJournal(); updateStreak();
@@ -1126,7 +1238,7 @@ function renderJournal() {
         <div class="jec-date">${j.date}</div>
         <div class="jec-right">
           <div class="jec-mood">${j.mood || ''}</div>
-          <button class="jec-del" onclick="deleteJournal(${j.id})" title="Delete entry">🗑</button>
+          <button class="jec-del" data-journal-id="${j.id}" onclick="deleteJournal(${j.id})" title="Delete entry">🗑</button>
         </div>
       </div>
       <div class="jec-body">${escNl(j.body)}</div>
@@ -1136,6 +1248,61 @@ function renderJournal() {
       </div>
     </div>
   `).join('');
+}
+
+function renderStickerStudio() {
+  const preview = document.getElementById('sticker-preview');
+  const list = document.getElementById('sticker-options');
+  const s = STICKERS[selectedStickerIdx];
+
+  preview.innerHTML = `
+    <div class="sticker-card" id="sticker-card" style="background:linear-gradient(145deg, ${s.palette[0]}66, ${s.palette[1]}55)">
+      <span class="sticker-emoji">${s.emoji}</span>
+      <div class="sticker-title">${esc(s.title)}</div>
+      <div class="sticker-slogan">${esc(s.slogan)}</div>
+    </div>
+  `;
+
+  list.innerHTML = STICKERS.map((item, idx) => `
+    <button type="button" class="sticker-chip ${idx === selectedStickerIdx ? 'active' : ''}" onclick="selectSticker(${idx})">
+      <strong>${item.emoji} ${esc(item.title)}</strong>
+      <span>${esc(item.slogan)}</span>
+    </button>
+  `).join('');
+}
+
+function selectSticker(idx) {
+  selectedStickerIdx = idx;
+  renderStickerStudio();
+}
+
+function copyStickerCaption() {
+  const s = STICKERS[selectedStickerIdx];
+  copyText(`${s.emoji} ${s.title} — ${s.slogan}`);
+}
+
+function downloadStickerSVG() {
+  const s = STICKERS[selectedStickerIdx];
+  const safeTitle = escXml(s.title);
+  const safeSlogan = escXml(s.slogan);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${s.palette[0]}"/><stop offset="100%" stop-color="${s.palette[1]}"/></linearGradient></defs>
+  <rect width="1080" height="1080" rx="180" fill="#0d1b3e"/>
+  <rect x="95" y="95" width="890" height="890" rx="140" fill="url(#g)" opacity="0.92"/>
+  <text x="540" y="430" text-anchor="middle" font-size="220">${s.emoji}</text>
+  <text x="540" y="585" text-anchor="middle" fill="#ffffff" font-size="112" font-family="Arial Black, Arial" letter-spacing="2">${safeTitle}</text>
+  <text x="540" y="680" text-anchor="middle" fill="#f8fafc" font-size="42" font-family="Arial">${safeSlogan}</text>
+  </svg>`;
+  const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${s.title.toLowerCase().replace(/\s+/g,'-')}-bkb-sticker.svg`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('Sticker SVG downloaded!');
 }
 
 // ════════════════════════════════════
@@ -1217,6 +1384,30 @@ function updateStreak() {
 renderJournal();
 renderGoals();
 updateStreak();
+renderStickerStudio();
+
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const stickerPreview = document.getElementById('sticker-preview');
+let stickerRafId = null;
+
+function applyStickerTilt(clientX, clientY) {
+  if (prefersReducedMotion) return;
+  const card = document.getElementById('sticker-card');
+  if (!card) return;
+  const rect = stickerPreview.getBoundingClientRect();
+  const x = ((clientX - rect.left) / rect.width - 0.5) * 12;
+  const y = ((clientY - rect.top) / rect.height - 0.5) * -12;
+  card.style.transform = `rotateX(${y}deg) rotateY(${x}deg)`;
+}
+
+stickerPreview.addEventListener('pointermove', (e) => {
+  if (stickerRafId) cancelAnimationFrame(stickerRafId);
+  stickerRafId = requestAnimationFrame(() => applyStickerTilt(e.clientX, e.clientY));
+});
+stickerPreview.addEventListener('pointerleave', () => {
+  const card = document.getElementById('sticker-card');
+  if (card) card.style.transform = 'rotateX(0deg) rotateY(0deg)';
+});
 </script>
 </body>
 </html>
